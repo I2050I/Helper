@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visual Prompt Builder Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #0a0a0f; color: #e2e8f0; }
+  
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #1a1a2e; }
+  ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 3px; }
+
+  .glass {
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .glass-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .glass-card:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.15);
+    transform: translateY(-1px);
+  }
+
+  .prompt-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    animation: tagPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .prompt-tag:hover { opacity: 0.75; transform: scale(0.97); }
+
+  @keyframes tagPop {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .option-btn {
+    position: relative;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #94a3b8;
+    text-align: left;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .option-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.03));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .option-btn:hover {
+    color: #e2e8f0;
+    border-color: rgba(255,255,255,0.2);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .option-btn:hover::before { opacity: 1; }
+
+  .option-btn.active {
+    color: #fff;
+    font-weight: 600;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  .option-btn.active::after {
+    content: '✓';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 9px;
+    font-weight: 800;
+    opacity: 0.9;
+  }
+
+  /* Category color themes */
+  .cat-lens .option-btn.active { background: linear-gradient(135deg, #1e3a5f, #2563eb22); border-color: #3b82f6; color: #93c5fd; box-shadow: 0 4px 20px rgba(59,130,246,0.2); }
+  .cat-lens .option-btn:hover { border-color: #3b82f666; color: #bfdbfe; }
+  .cat-lens .cat-icon { color: #3b82f6; }
+  .cat-lens .cat-bar { background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+
+  .cat-lighting .option-btn.active { background: linear-gradient(135deg, #451a03, #d9770622); border-color: #f59e0b; color: #fcd34d; box-shadow: 0 4px 20px rgba(245,158,11,0.2); }
+  .cat-lighting .option-btn:hover { border-color: #f59e0b66; color: #fde68a; }
+  .cat-lighting .cat-icon { color: #f59e0b; }
+  .cat-lighting .cat-bar { background: linear-gradient(90deg, #f59e0b, #d97706); }
+
+  .cat-weather .option-btn.active { background: linear-gradient(135deg, #042f2e, #0d948522); border-color: #10b981; color: #6ee7b7; box-shadow: 0 4px 20px rgba(16,185,129,0.2); }
+  .cat-weather .option-btn:hover { border-color: #10b98166; color: #a7f3d0; }
+  .cat-weather .cat-icon { color: #10b981; }
+  .cat-weather .cat-bar { background: linear-gradient(90deg, #10b981, #059669); }
+
+  .cat-style .option-btn.active { background: linear-gradient(135deg, #2e1065, #9333ea22); border-color: #a855f7; color: #d8b4fe; box-shadow: 0 4px 20px rgba(168,85,247,0.2); }
+  .cat-style .option-btn:hover { border-color: #a855f766; color: #e9d5ff; }
+  .cat-style .cat-icon { color: #a855f7; }
+  .cat-style .cat-bar { background: linear-gradient(90deg, #a855f7, #7c3aed); }
+
+  .cat-composition .option-btn.active { background: linear-gradient(135deg, #1a0530, #ec489922); border-color: #ec4899; color: #f9a8d4; box-shadow: 0 4px 20px rgba(236,72,153,0.2); }
+  .cat-composition .option-btn:hover { border-color: #ec489966; color: #fbcfe8; }
+  .cat-composition .cat-icon { color: #ec4899; }
+  .cat-composition .cat-bar { background: linear-gradient(90deg, #ec4899, #db2777); }
+
+  .cat-subject .option-btn.active { background: linear-gradient(135deg, #0c1a0f, #22c55e22); border-color: #22c55e; color: #86efac; box-shadow: 0 4px 20px rgba(34,197,94,0.2); }
+  .cat-subject .option-btn:hover { border-color: #22c55e66; color: #bbf7d0; }
+  .cat-subject .cat-icon { color: #22c55e; }
+  .cat-subject .cat-bar { background: linear-gradient(90deg, #22c55e, #16a34a); }
+
+  .cat-material .option-btn.active { background: linear-gradient(135deg, #1a1505, #eab30822); border-color: #eab308; color: #fde047; box-shadow: 0 4px 20px rgba(234,179,8,0.2); }
+  .cat-material .option-btn:hover { border-color: #eab30866; color: #fef08a; }
+  .cat-material .cat-icon { color: #eab308; }
+  .cat-material .cat-bar { background: linear-gradient(90deg, #eab308, #ca8a04); }
+
+  .prompt-area {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #e2e8f0;
+    resize: none;
+    transition: all 0.3s ease;
+    outline: none;
+    width: 100%;
+    min-height: 120px;
+    padding: 16px;
+    line-height: 1.7;
+  }
+
+  .prompt-area:focus {
+    border-color: rgba(99,102,241,0.5);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.1), 0 0 30px rgba(99,102,241,0.05);
+  }
+
+  .copy-btn {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    border: none;
+    color: white;
+    font-weight: 600;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    box-shadow: 0 4px 15px rgba(79,70,229,0.3);
+  }
+
+  .copy-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(79,70,229,0.4); }
+  .copy-btn.copied { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 15px rgba(16,185,129,0.3); }
+
+  .clear-btn {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #f87171;
+    font-weight: 600;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+  }
+
+  .clear-btn:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); transform: translateY(-2px); }
+
+  .prompt-tags-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px;
+    min-height: 50px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+
+  .cat-bar {
+    height: 3px;
+    width: 30px;
+    border-radius: 2px;
+  }
+
+  .section-count {
+    margin-left: auto;
+    font-size: 11px;
+    color: #475569;
+    font-weight: 500;
+    background: rgba(255,255,255,0.05);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .glow-text {
+    background: linear-gradient(135deg, #818cf8, #a78bfa, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .char-count {
+    font-size: 11px;
+    color: #475569;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .empty-prompt {
+    color: #334155;
+    font-style: italic;
+    font-size: 12px;
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .preset-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border: 1px solid;
+    letter-spacing: 0.03em;
+  }
+
+  .tab-btn {
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #64748b;
+    border: 1px solid transparent;
+  }
+
+  .tab-btn.active-tab {
+    background: rgba(99,102,241,0.15);
+    border-color: rgba(99,102,241,0.3);
+    color: #818cf8;
+  }
+
+  .tab-btn:hover:not(.active-tab) { color: #94a3b8; background: rgba(255,255,255,0.04); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in { animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+  .top-glow {
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse, rgba(99,102,241,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .custom-input {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    outline: none;
+    transition: all 0.2s ease;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .custom-input:focus {
+    border-color: rgba(99,102,241,0.4);
+    background: rgba(99,102,241,0.05);
+    box-shadow: 0 0 0 2px rgba(99,102,241,0.1);
+  }
+
+  .custom-input::placeholder { color: #334155; }
+
+  .add-btn {
+    background: rgba(99,102,241,0.15);
+    border: 1px solid rgba(99,102,241,0.3);
+    color: #818cf8;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .add-btn:hover { background: rgba(99,102,241,0.25); transform: translateY(-1px); }
+
+  .random-btn {
+    background: linear-gradient(135deg, rgba(236,72,153,0.15), rgba(168,85,247,0.15));
+    border: 1px solid rgba(168,85,247,0.3);
+    color: #c084fc;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 13px;
+  }
+
+  .random-btn:hover { background: linear-gradient(135deg, rgba(236,72,153,0.25), rgba(168,85,247,0.25)); transform: translateY(-2px); }
+
+  .mobile-collapse-btn {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .mobile-collapse-btn { display: flex; }
+    .collapsible { transition: all 0.3s ease; }
+    .collapsible.collapsed { height: 0; overflow: hidden; opacity: 0; }
+  }
+
+  .tag-lens { background: rgba(59,130,246,0.2); border: 1px solid rgba(59,130,246,0.4); color: #93c5fd; }
+  .tag-lighting { background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; }
+  .tag-weather { background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+  .tag-style { background: rgba(168,85,247,0.2); border: 1px solid rgba(168,85,247,0.4); color: #d8b4fe; }
+  .tag-composition { background: rgba(236,72,153,0.2); border: 1px solid rgba(236,72,153,0.4); color: #f9a8d4; }
+  .tag-subject { background: rgba(34,197,94,0.2); border: 1px solid rgba(34,197,94,0.4); color: #86efac; }
+  .tag-material { background: rgba(234,179,8,0.2); border: 1px solid rgba(234,179,8,0.4); color: #fde047; }
+  .tag-custom { background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.4); color: #a5b4fc; }
+
+  .stat-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 10px 16px;
+    text-align: center;
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="top-glow"></div>
+
+<!-- Header -->
+<header class="glass border-b border-white/5 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">P</div>
+      <div>
+        <h1 class="text-sm font-bold text-white leading-none">Visual Prompt Builder</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Pro Edition</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="pulse-dot"></div>
+      <span class="text-xs text-slate-500 hidden sm:block">Live Preview</span>
+    </div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+    <!-- LEFT: Options Panel -->
+    <div class="lg:col-span-3 space-y-4">
+
+      <!-- Presets -->
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">⚡ Quick Presets</span>
+        </div>
+        <div class="flex flex-wrap gap-2" id="presetsContainer">
+          <button class="preset-btn border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/10" onclick="applyPreset('cinematic')">🎬 Cinematic</button>
+          <button class="preset-btn border-amber-500/40 text-amber-400 hover:bg-amber-500/10" onclick="applyPreset('portrait')">👤 Portrait</button>
+          <button class="preset-btn border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10" onclick="applyPreset('nature')">🌿 Nature</button>
+          <button class="preset-btn border-pink-500/40 text-pink-400 hover:bg-pink-500/10" onclick="applyPreset('fashion')">✨ Fashion</button>
+          <button class="preset-btn border-purple-500/40 text-purple-400 hover:bg-purple-500/10" onclick="applyPreset('cyberpunk')">🌆 Cyberpunk</button>
+          <button class="preset-btn border-slate-500/40 text-slate-400 hover:bg-slate-500/10" onclick="applyPreset('minimal')">◻️ Minimal</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="glass-card rounded-2xl p-4 pb-2">
+        <div class="flex gap-1 flex-wrap" id="tabsContainer">
+          <button class="tab-btn active-tab" onclick="filterCategory('all')">All</button>
+          <button class="tab-btn" onclick="filterCategory('subject')">Subject</button>
+          <button class="tab-btn" onclick="filterCategory('lens')">Camera</button>
+          <button class="tab-btn" onclick="filterCategory('lighting')">Lighting</button>
+          <button class="tab-btn" onclick="filterCategory('weather')">Weather</button>
+          <button class="tab-btn" onclick="filterCategory('style')">Style</button>
+          <button class="tab-btn" onclick="filterCategory('composition')">Composition</button>
+          <button class="tab-btn" onclick="filterCategory('material')">Material</button>
+        </div>
+      </div>
+
+      <!-- Categories Container -->
+      <div id="categoriesContainer" class="space-y-4">
+        <!-- Categories rendered by JS -->
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Prompt Panel -->
+    <div class="lg:col-span-2 space-y-4">
+
+      <!-- Prompt Output -->
+      <div class="glass-card rounded-2xl p-5 sticky top-24">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-indigo-400"></div>
+            <span class="text-sm font-bold text-white">Prompt Preview</span>
+          </div>
+          <span class="char-count" id="charCount">0 chars</span>
+        </div>
+
+        <!-- Visual Tags -->
+        <div class="prompt-tags-area mb-3" id="promptTagsArea">
+          <span class="empty-prompt" id="emptyTagsMsg">No options selected yet...</span>
+        </div>
+
+        <!-- Text Area -->
+        <textarea class="prompt-area" id="promptTextarea" placeholder="Your compiled prompt will appear here... Click options below or type directly." rows="5" oninput="onManualEdit()"></textarea>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-3 gap-2 mt-3 mb-4">
+          <div class="stat-card">
+            <div class="text-lg font-bold text-white" id="wordCount">0</div>
+            <div class="text-xs text-slate-500">Words</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-lg font-bold text-indigo-400" id="selectedCount">0</div>
+            <div class="text-xs text-slate-500">Selected</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-lg font-bold text-purple-400" id="categoryCount">0</div>
+            <div class="text-xs text-slate-500">Categories</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-2 mb-4 flex-wrap">
+          <button class="copy-btn flex-1 flex items-center justify-center gap-2" id="copyBtn" onclick="copyPrompt()">
+            <span id="copyIcon">📋</span>
+            <span id="copyText">Copy Prompt</span>
+          </button>
+          <button class="random-btn" onclick="randomize()" title="Random Prompt">
+            🎲
+          </button>
+          <button class="clear-btn flex items-center gap-1" onclick="clearAll()">
+            <span>🗑</span>
+            <span class="hidden sm:inline">Clear</span>
+          </button>
+        </div>
+
+        <!-- Custom Input -->
+        <div class="border-t border-white/5 pt-4">
+          <p class="text-xs text-slate-500 mb-2 font-medium">➕ Add Custom Keyword</p>
+          <div class="flex gap-2">
+            <input class="custom-input flex-1" id="customInput" type="text" placeholder="e.g. volumetric fog..." onkeydown="if(event.key==='Enter')addCustom()">
+            <button class="add-btn" onclick="addCustom()">Add</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Tips Card -->
+      <div class="glass-card rounded-2xl p-4">
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">💡 Pro Tips</p>
+        <div class="space-y-2">
+          <p class="text-xs text-slate-500">• Click any tag in the preview to <span class="text-slate-400">remove it</span></p>
+          <p class="text-xs text-slate-500">• Use <span class="text-indigo-400">🎲 Random</span> for inspiration</p>
+          <p class="text-xs text-slate-500">• Layer multiple styles for unique results</p>
+          <p class="text-xs text-slate-500">• Subject + Lens + Light = <span class="text-amber-400">Perfect prompt</span></p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// DATA: Categories & Options
+// =============================================
+const categories = [
+  {
+    id: 'subject',
+    label: 'Subject & Action',
+    arabicLabel: 'الموضوع والحدث',
+    icon: '👤',
+    colorClass: 'cat-subject',
+    tagClass: 'tag-subject',
+    options: [
+      { id: 's1', text: 'Portrait of a person', ar: 'بورتريه' },
+      { id: 's2', text: 'Street photography scene', ar: 'تصوير شوارع' },
+      { id: 's3', text: 'Product close-up shot', ar: 'تصوير منتج' },
+      { id: 's4', text: 'Wildlife in nature', ar: 'حياة برية' },
+      { id: 's5', text: 'Urban architecture', ar: 'معمار حضري' },
+      { id: 's6', text: 'Fashion editorial model', ar: 'موديل أزياء' },
+      { id: 's7', text: 'Abstract concept scene', ar: 'مشهد مجرد' },
+      { id: 's8', text: 'Macro nature detail', ar: 'تفاصيل طبيعة ماكرو' },
+    ]
+  },
+  {
+    id: 'lens',
+    label: 'Camera & Lenses',
+    arabicLabel: 'الكاميرا والعدسات',
+    icon: '📷',
+    colorClass: 'cat-lens',
+    tagClass: 'tag-lens',
+    options: [
+      { id: 'l1', text: '85mm portrait lens', ar: '85mm بورتريه' },
+      { id: 'l2', text: '35mm cinematic', ar: '35mm سينمائي' },
+      { id: 'l3', text: '50mm standard lens', ar: '50mm طبيعي' },
+      { id: 'l4', text: '16mm ultra-wide angle', ar: '16mm واسع' },
+      { id: 'l5', text: 'anamorphic lens', ar: 'عدسة أنامورفيك' },
+      { id: 'l6', text: 'macro lens extreme detail', ar: 'ماكرو تفاصيل' },
+      { id: 'l7', text: 'DSLR close-up', ar: 'DSLR قريب' },
+      { id: 'l8', text: '200mm telephoto', ar: '200mm تيليفوتو' },
+      { id: 'l9', text: 'f/1.4 shallow depth of field', ar: 'f/1.4 عمق ضحل' },
+      { id: 'l10', text: 'f/8 everything in focus', ar: 'f/8 كل شيء حاد' },
+    ]
+  },
+  {
+    id: 'lighting',
+    label: 'Lighting',
+    arabicLabel: 'الإضاءة',
+    icon: '💡',
+    colorClass: 'cat-lighting',
+    tagClass: 'tag-lighting',
+    options: [
+      { id: 'li1', text: 'golden hour sunlight', ar: 'ساعة ذهبية' },
+      { id: 'li2', text: 'dramatic studio lighting', ar: 'إضاءة استوديو' },
+      { id: 'li3', text: 'cyberpunk neon glow', ar: 'نيون سايبربانك' },
+      { id: 'li4', text: 'moody cinematic light', ar: 'إضاءة سينمائية' },
+      { id: 'li5', text: 'soft window light', ar: 'ضوء نافذة ناعم' },
+      { id: 'li6', text: 'harsh direct sunlight', ar: 'شمس حادة مباشرة' },
+      { id: 'li7', text: 'blue hour twilight', ar: 'ساعة زرقاء' },
+      { id: 'li8', text: 'rim lighting edge glow', ar: 'إضاءة حواف' },
+      { id: 'li9', text: 'candlelight warm glow', ar: 'ضوء شموع' },
+      { id: 'li10', text: 'overcast diffused light', ar: 'ضوء غائم منتشر' },
+    ]
+  },
+  {
+    id: 'weather',
+    label: 'Weather & Atmosphere',
+    arabicLabel: 'الطقس والأجواء',
+    icon: '🌤',
+    colorClass: 'cat-weather',
+    tagClass: 'tag-weather',
+    options: [
+      { id: 'w1', text: 'heavy rain reflections', ar: 'مطر غزير وانعكاسات' },
+      { id: 'w2', text: 'bright sunny day', ar: 'يوم مشمس مشرق' },
+      { id: 'w3', text: 'spring cherry blossom', ar: 'أزهار ربيعية' },
+      { id: 'w4', text: 'dense fog and mist', ar: 'ضباب كثيف' },
+      { id: 'w5', text: 'dramatic storm clouds', ar: 'عواصف درامية' },
+      { id: 'w6', text: 'snow blizzard winter', ar: 'عاصفة ثلجية' },
+      { id: 'w7', text: 'autumn leaves falling', ar: 'أوراق خريف' },
+      { id: 'w8', text: 'lightning and thunder', ar: 'برق ورعد' },
+    ]
+  },
+  {
+    id: 'style',
+    label: 'Aesthetic & Style',
+    arabicLabel: 'النمط والجمالية',
+    icon: '🎨',
+    colorClass: 'cat-style',
+    tagClass: 'tag-style',
+    options: [
+      { id: 'st1', text: 'hyper-realistic portrait', ar: 'واقعية فائقة' },
+      { id: 'st2', text: 'cinematic film still', ar: 'لقطة فيلم سينمائي' },
+      { id: 'st3', text: 'vintage film aesthetic', ar: 'جمالية خمور' },
+      { id: 'st4', text: '"old money" fashion style', ar: 'أسلوب old money' },
+      { id: 'st5', text: 'minimalist composition', ar: 'مينيماليزم' },
+      { id: 'st6', text: 'dark moody atmosphere', ar: 'أجواء داكنة' },
+      { id: 'st7', text: 'vibrant color grading', ar: 'ألوان زاهية' },
+      { id: 'st8', text: 'editorial magazine look', ar: 'مجلة إيديتوريال' },
+      { id: 'st9', text: 'film noir black and white', ar: 'فيلم نوار أبيض وأسود' },
+      { id: 'st10', text: 'dreamy soft focus', ar: 'ناعم حالم' },
+    ]
+  },
+  {
+    id: 'composition',
+    label: 'Composition Rules',
+    arabicLabel: 'قواعد التكوين',
+    icon: '📐',
+    colorClass: 'cat-composition',
+    tagClass: 'tag-composition',
+    options: [
+      { id: 'c1', text: 'rule of thirds', ar: 'قاعدة الأثلاث' },
+      { id: 'c2', text: 'centered symmetrical', ar: 'توسيط متماثل' },
+      { id: 'c3', text: 'negative space', ar: 'مساحة فارغة' },
+      { id: 'c4', text: 'low angle worm\'s eye', ar: 'زاوية سفلية' },
+      { id: 'c5', text: 'bird\'s eye overhead view', ar: 'زاوية علوية' },
+      { id: 'c6', text: 'Dutch angle dynamic tilt', ar: 'ميل ديناميكي' },
+      { id: 'c7', text: 'leading lines perspective', ar: 'خطوط توجيهية' },
+      { id: 'c8', text: 'tight crop extreme close', ar: 'اقتصاص ضيق' },
+    ]
+  },
+  {
+    id: 'material',
+    label: 'Material & Texture',
+    arabicLabel: 'المواد والملمس',
+    icon: '✨',
+    colorClass: 'cat-material',
+    tagClass: 'tag-material',
+    options: [
+      { id: 'm1', text: 'glossy reflective surface', ar: 'سطح لامع' },
+      { id: 'm2', text: 'matte rough texture', ar: 'ملمس خشن مطفي' },
+      { id: 'm3', text: 'weathered worn leather', ar: 'جلد متقادم' },
+      { id: 'm4', text: 'polished metal brushed', ar: 'معدن مصقول' },
+      { id: 'm5', text: 'fine fabric silk weave', ar: 'حرير وقماش' },
+      { id: 'm6', text: 'wood grain organic', ar: 'حبيبات خشب' },
+      { id: 'm7', text: 'moisture water droplets', ar: 'قطرات مياه' },
+      { id: 'm8', text: 'dust particles floating', ar: 'جزيئات غبار' },
+    ]
+  }
+];
+
+// =============================================
+// PRESETS
+// =============================================
+const presets = {
+  cinematic: ['l2', 'li4', 'st2', 'c1', 'w5'],
+  portrait: ['l1', 'li2', 'l9', 'st1', 'c2'],
+  nature: ['s4', 'l3', 'li1', 'w3', 'c7'],
+  fashion: ['s6', 'l1', 'li2', 'st4', 'st8'],
+  cyberpunk: ['li3', 'w1', 'st6', 'c4', 'm4'],
+  minimal: ['st5', 'c3', 'li5', 'l3', 'm2'],
+};
+
+// =============================================
+// STATE
+// =============================================
+let selectedOptions = new Set();
+let currentFilter = 'all';
+let manualText = '';
+let isManualMode = false;
+
+// =============================================
+// INIT
+// =============================================
+function init() {
+  renderCategories();
+}
+
+// =============================================
+// RENDER CATEGORIES
+// =============================================
+function renderCategories() {
+  const container = document.getElementById('categoriesContainer');
+  container.innerHTML = '';
+
+  const filtered = currentFilter === 'all'
+    ? categories
+    : categories.filter(c => c.id === currentFilter);
+
+  filtered.forEach((cat, idx) => {
+    const activeInCat = cat.options.filter(o => selectedOptions.has(o.id)).length;
+    const div = document.createElement('div');
+    div.className = `glass-card rounded-2xl p-4 ${cat.colorClass} animate-in`;
+    div.style.animationDelay = `${idx * 0.05}s`;
+    div.id = `cat-${cat.id}`;
+    div.innerHTML = `
+      <div class="section-header">
+        <span class="cat-icon text-lg">${cat.icon}</span>
+        <div>
+          <div class="section-title">${cat.label}</div>
+          <div class="text-xs text-slate-600 mt-0.5">${cat.arabicLabel}</div>
+        </div>
+        <div class="cat-bar"></div>
+        <div class="section-count">${activeInCat > 0 ? `<span style="color:#818cf8">${activeInCat} active</span>` : cat.options.length + ' options'}</div>
+        <button class="mobile-collapse-btn text-slate-600 hover:text-slate-400 ml-auto text-xs" onclick="toggleCollapse('${cat.id}')">▼</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 collapsible" id="grid-${cat.id}">
+        ${cat.options.map(opt => `
+          <button
+            class="option-btn ${selectedOptions.has(opt.id) ? 'active' : ''}"
+            id="btn-${opt.id}"
+            onclick="toggleOption('${cat.id}', '${opt.id}', '${escapeStr(opt.text)}')"
+            title="${opt.ar}"
+          >
+            <span class="block truncate">${opt.text}</span>
+            <span class="block text-xs opacity-50 mt-0.5 font-normal">${opt.ar}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function escapeStr(str) {
+  return str.replace(/'/g, "\\'");
+}
+
+function toggleCollapse(catId) {
+  const grid = document.getElementById(`grid-${catId}`);
+  if (grid) grid.classList.toggle('collapsed');
+}
+
+// =============================================
+// TOGGLE OPTION
+// =============================================
+function toggleOption(catId, optId, text) {
+  isManualMode = false;
+  if (selectedOptions.has(optId)) {
+    selectedOptions.delete(optId);
+  } else {
+    selectedOptions.add(optId);
+  }
+  updatePrompt();
+  // Update button state
+  const btn = document.getElementById(`btn-${optId}`);
+  if (btn) {
+    btn.classList.toggle('active', selectedOptions.has(optId));
+  }
+  // Update category count
+  renderCategoryCount(catId);
+}
+
+function renderCategoryCount(catId) {
+  const cat = categories.find(c => c.id === catId);
+  if (!cat) return;
+  const el = document.querySelector(`#cat-${catId} .section-count`);
+  if (!el) return;
+  const activeInCat = cat.options.filter(o => selectedOptions.has(o.id)).length;
+  el.innerHTML = activeInCat > 0
+    ? `<span style="color:#818cf8">${activeInCat} active</span>`
+    : cat.options.length + ' options';
+}
+
+// =============================================
+// UPDATE PROMPT
+// =============================================
+function updatePrompt() {
+  if (isManualMode) return;
+
+  // Build ordered prompt from categories
+  let parts = [];
+  categories.forEach(cat => {
+    cat.options.forEach(opt => {
+      if (selectedOptions.has(opt.id)) {
+        parts.push(opt.text);
+      }
+    });
+  });
+
+  // Add custom tags
+  const customTags = Array.from(document.querySelectorAll('.tag-custom')).map(t => t.dataset.text).filter(Boolean);
+  parts = parts.concat(customTags);
+
+  const prompt = parts.join(', ');
+  document.getElementById('promptTextarea').value = prompt;
+  updateStats(prompt);
+  renderTags();
+}
+
+function onManualEdit() {
+  isManualMode = true;
+  const val = document.getElementById('promptTextarea').value;
+  updateStats(val);
+}
+
+// =============================================
+// RENDER TAGS
+// =============================================
+function renderTags() {
+  const area = document.getElementById('promptTagsArea');
+  const emptyMsg = document.getElementById('emptyTagsMsg');
+  area.innerHTML = '';
+
+  let tagCount = 0;
+
+  categories.forEach(cat => {
+    cat.options.forEach(opt => {
+      if (selectedOptions.has(opt.id)) {
+        tagCount++;
+        const span = document.createElement('span');
+        span.className = `prompt-tag ${cat.tagClass}`;
+        span.title = `Click to remove: ${opt.text}`;
+        span.innerHTML = `${opt.text} <span style="opacity:0.6;font-size:10px">✕</span>`;
+        span.onclick = () => {
+          selectedOptions.delete(opt.id);
+          const btn = document.getElementById(`btn-${opt.id}`);
+          if (btn) btn.classList.remove('active');
+          renderCategoryCount(cat.id);
+          updatePrompt();
+        };
+        area.appendChild(span);
+      }
+    });
+  });
+
+  // Custom tags (re-add them)
+  // handled separately in addCustom
+
+  if (tagCount === 0 && area.children.length === 0) {
+    const msg = document.createElement('span');
+    msg.className = 'empty-prompt';
+    msg.textContent = 'No options selected yet...';
+    area.appendChild(msg);
+  }
+}
+
+// =============================================
+// STATS
+// =============================================
+function updateStats(text) {
+  const words = text.trim() ? text.trim().split(/[\s,]+/).filter(w => w.length > 0).length : 0;
+  const chars = text.length;
+  const sel = selectedOptions.size;
+  const cats = new Set(categories.filter(c => c.options.some(o => selectedOptions.has(o.id))).map(c => c.id)).size;
+
+  document.getElementById('wordCount').textContent = words;
+  document.getElementById('charCount').textContent = `${chars} chars`;
+  document.getElementById('selectedCount').textContent = sel;
+  document.getElementById('categoryCount').textContent = cats;
+}
+
+// =============================================
+// COPY
+// =============================================
+function copyPrompt() {
+  const text = document.getElementById('promptTextarea').value;
+  if (!text.trim()) return;
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    const icon = document.getElementById('copyIcon');
+    const copyText = document.getElementById('copyText');
+    btn.classList.add('copied');
+    icon.textContent = '✅';
+    copyText.textContent = 'Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      icon.textContent = '📋';
+      copyText.textContent = 'Copy Prompt';
+    }, 2000);
+  }).catch(() => {
+    // Fallback
+    const ta = document.getElementById('promptTextarea');
+    ta.select();
+    document.execCommand('copy');
+  });
+}
+
+// =============================================
+// CLEAR ALL
+// =============================================
+function clearAll() {
+  selectedOptions.clear();
+  isManualMode = false;
+  document.getElementById('promptTextarea').value = '';
+  // Remove all custom tags from the tags area
+  const area = document.getElementById('promptTagsArea');
+  area.innerHTML = '<span class="empty-prompt">No options selected yet...</span>';
+  updateStats('');
+  // Re-render to deactivate buttons
+  renderCategories();
+}
+
+// =============================================
+// ADD CUSTOM
+// =============================================
+function addCustom() {
+  const input = document.getElementById('customInput');
+  const val = input.value.trim();
+  if (!val) return;
+
+  // Add to textarea
+  const ta = document.getElementById('promptTextarea');
+  const current = ta.value.trim();
+  ta.value = current ? current + ', ' + val : val;
+  updateStats(ta.value);
+
+  // Add visual tag
+  const area = document.getElementById('promptTagsArea');
+  // Remove empty message
+  const emptyMsg = area.querySelector('.empty-prompt');
+  if (emptyMsg) emptyMsg.remove();
+
+  const span = document.createElement('span');
+  span.className = 'prompt-tag tag-custom';
+  span.dataset.text = val;
+  span.title = 'Click to remove';
+  span.innerHTML = `${val} <span style="opacity:0.6;font-size:10px">✕</span>`;
+  span.onclick = () => {
+    const t = ta.value;
+    const parts = t.split(', ').filter(p => p !== val);
+    ta.value = parts.join(', ');
+    updateStats(ta.value);
+    span.remove();
+    if (area.children.length === 0) {
+      area.innerHTML = '<span class="empty-prompt">No options selected yet...</span>';
+    }
+  };
+  area.appendChild(span);
+
+  input.value = '';
+  isManualMode = true;
+}
+
+// =============================================
+// FILTER CATEGORY
+// =============================================
+function filterCategory(catId) {
+  currentFilter = catId;
+  // Update tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('active-tab');
+  });
+  event.target.classList.add('active-tab');
+  renderCategories();
+}
+
+// =============================================
+// PRESETS
+// =============================================
+function applyPreset(name) {
+  const ids = presets[name];
+  if (!ids) return;
+
+  clearAll();
+  isManualMode = false;
+
+  ids.forEach(id => {
+    selectedOptions.add(id);
+  });
+
+  currentFilter = 'all';
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    if (btn.textContent.trim() === 'All') btn.classList.add('active-tab');
+    else btn.classList.remove('active-tab');
+  });
+
+  renderCategories();
+  updatePrompt();
+}
+
+// =============================================
+// RANDOMIZE
+// =============================================
+function randomize() {
+  clearAll();
+  isManualMode = false;
+
+  categories.forEach(cat => {
+    const count = Math.floor(Math.random() * 2) + 1;
+    const shuffled = [...cat.options].sort(() => Math.random() - 0.5);
+    shuffled.slice(0, count).forEach(opt => selectedOptions.add(opt.id));
+  });
+
+  renderCategories();
+  updatePrompt();
+}
+
+// =============================================
+// START
+// =============================================
+init();
+</script>
+</body>
+</html>
